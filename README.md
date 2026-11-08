@@ -1,24 +1,34 @@
 # MetaForge
 
-How strong is a refractory high-entropy alloy at room temperature and at 1000 °C, and can a model tell you before anyone melts it? MetaForge is my attempt at that question for alloys of Ti, Zr, Hf, V, Nb, Ta, Cr, Mo and W.
+MetaForge predicts the yield strength of refractory high-entropy alloys made of Ti, Zr, Hf, V, Nb, Ta, Cr, Mo and W, at 25 °C and at 1000 °C.
 
-**Try it:** [metaforge-web.onrender.com](https://metaforge-web.onrender.com). Set a composition and it predicts the yield strength at 25 °C and 1000 °C, with a 90% interval. The free server sleeps when idle, so the first load can take about a minute.
+Web app: [metaforge-web.onrender.com](https://metaforge-web.onrender.com). It runs on a free server, so the first load can take about a minute.
 
 [![The MetaForge web app](docs/assets/demo_screenshot.png)](https://metaforge-web.onrender.com)
 
-> Reviewing this work? The manuscript and the research proposal for the next phase are not public yet. I am happy to send both: ahedorsolomon@gmail.com.
+The manuscript and the research proposal for the next phase are not public yet. If you want to read them, email me at ahedorsolomon@gmail.com.
 
-## What I found
+## Results
 
-**1. Theory plus a learned correction beats either one alone.** I collected 277 measured yield strengths of 72 single-phase BCC alloys, tested from −269 to 1600 °C, from the open MPEA dataset. Maresca and Curtin's edge-dislocation theory, with no fitting, explains 45% of the variance, but only 10% on alloys first reported in 2019. Training a model on the theory's errors lifts that to R² = 0.67 on unseen alloys, 0.64 on unseen alloy systems and 0.65 on the 2019 alloys. Its 90% conformal intervals held 84 to 88% of the measurements.
+The data is 277 measured yield strengths of 72 single-phase BCC alloys from the open MPEA dataset, tested between −269 and 1600 °C.
 
-**2. Universal ML potentials get the lattice right and the stiffness wrong.** CHGNet, MACE and SevenNet reproduce the lattice parameters of the nine elements within 1.7%. Their shear elastic constants are too soft, by a median factor of 2.6 and up to 50, and six of the 54 values are negative, which means an unstable BCC lattice. Fed into the strength theory, they push R² below zero, so they cannot replace measured inputs yet.
+### Strength model
 
-**3. The design search needs guard rails.** Left alone, a multi-objective search (NSGA-II) picks Zr-W alloys that would likely form Laves phases. With a phase rule learned from which element pairs appear in reported single-phase alloys, it lands on Ti-Zr-Hf-V-Mo alloys predicted to match the specific strength of the strongest measured alloys at 1000 °C at 24 to 29% lower density. The catch: Ti-Zr-V alloys lose most of their strength between 600 and 1000 °C (NbTiVZr drops from 834 to 58 MPa), so one of these alloys has to be tested at temperature before I believe it.
+Maresca and Curtin's edge-dislocation theory has no fitted parameters. On this data it explains 45% of the variance, and only 10% on the alloys first reported in 2019. I trained a gradient-boosting model on the theory's errors and added the two together. The combined model gets R² = 0.67 on alloys it has not seen, 0.64 on alloy systems it has not seen and 0.65 on the 2019 alloys. Its 90% conformal intervals covered 84 to 88% of the measurements.
 
-## Run it yourself
+### Universal ML potentials
 
-The strength models and the design search run in one Python environment (pymatgen, matminer, scikit-learn, pymoo). The ML potentials have heavier dependencies, so I run those benchmarks in a second environment with CHGNet, MACE and SevenNet. Each script says which one it needs.
+CHGNet, MACE and SevenNet get the lattice parameters of the nine elements within 1.7%. Their shear elastic constants are too soft, by a median factor of 2.6 and up to 50, and six of the 54 values are negative, which means the BCC lattice is unstable. When I feed their elastic constants into the strength theory, R² drops below zero. For now the theory needs measured elastic constants.
+
+### Alloy design
+
+I ran a multi-objective search (NSGA-II) for strong, light alloys. On its own it picks Zr-W alloys, which would likely form Laves phases, so I added a phase rule learned from the element pairs that appear in reported single-phase alloys. With the rule, the search finds Ti-Zr-Hf-V-Mo alloys.
+
+One of them is Ti22.6Zr22.4Hf13.1V21.3Mo20.6. The model predicts 0.79 GPa at 1000 °C (90% interval 0.67 to 1.42 GPa) and its density is 7.77 g/cm³. Even the low end of its interval matches the specific strength of the two strongest alloys measured at 1000 °C, HfMoNbTaZr and HfMoTaTiZr, and it is 24 to 29% lighter than them. Ti-Zr-V alloys lose most of their strength between 600 and 1000 °C, though (NbTiVZr goes from 834 to 58 MPa), so I want to see this alloy tested before I trust the number.
+
+## Running it
+
+The strength models and the design search need one Python environment (pymatgen, matminer, scikit-learn, pymoo). The ML potentials have heavier dependencies, so I run those in a second environment with CHGNet, MACE and SevenNet. Each script says which one it needs.
 
 ```bash
 python scripts/build_rhea_dataset.py              # measured strengths -> data/processed/rhea_strength.csv
@@ -33,14 +43,14 @@ python scripts/export_web_model.py                # copies the hybrid model into
 python -m pytest tests                            # library tests
 ```
 
-To run the web app locally:
+To run the web app on your own machine:
 
 ```bash
 cd MetaForge-Web
 python app.py        # then open http://127.0.0.1:5000
 ```
 
-## What is in the repo
+## Repo layout
 
 ```text
 data/processed/     the strength dataset and its data card
@@ -53,13 +63,13 @@ run_master.py,      an earlier exploration across several alloy families
 notebooks/
 ```
 
-## What comes next
+## Next
 
-- Make one Ti-Zr-Hf-V-Mo candidate and test it in compression between 600 and 1000 °C.
+- Make one of the Ti-Zr-Hf-V-Mo alloys and test it in compression between 600 and 1000 °C.
 - Fine-tune a potential on a few DFT elastic constants and check whether the softening goes away.
 - Extend the model to corrosion-resistant and lightweight high-entropy alloys.
 
-## Data and credits
+## Data and references
 
 - Yield strengths: C.K.H. Borg et al., *Scientific Data* 7 (2020) 430, the open MPEA dataset.
 - Strength theory: F. Maresca and W.A. Curtin, *Acta Materialia* 182 (2020) 235–249, with element data from C. Lee et al., *Nature Communications* 12 (2021) 5474.
