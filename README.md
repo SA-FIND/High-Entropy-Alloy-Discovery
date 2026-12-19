@@ -10,11 +10,11 @@ The manuscript and the research proposal for the next phase are not public yet. 
 
 ## Results
 
-The data is 277 measured yield strengths of 72 single-phase BCC alloys from the open MPEA dataset, tested between −269 and 1600 °C.
+The data is 240 measured yield strengths of 72 single-phase BCC alloys from the open MPEA dataset, tested between −269 and 1600 °C. Later papers often repeat an earlier result, so I count each repeated value once.
 
 ### Strength model
 
-Maresca and Curtin's edge-dislocation theory has no fitted parameters. On this data it explains 45% of the variance, and only 10% on the alloys first reported in 2019. I trained a gradient-boosting model on the theory's errors and added the two together. The combined model gets R² = 0.67 on alloys it has not seen, 0.64 on alloy systems it has not seen and 0.65 on the 2019 alloys. Its 90% conformal intervals covered 84 to 88% of the measurements.
+Maresca and Curtin's edge-dislocation theory has no fitted parameters. On the training alloys it explains 37% of the variance, and only 10% on the alloys first reported in 2019. I trained a gradient-boosting model on the theory's errors and added the two together. The combined model gets R² = 0.66 on alloys it has not seen, 0.60 on alloy systems it has not seen and 0.67 on the 2019 alloys. It also came first in all 20 cross-validations with other random folds. Its 90% conformal intervals covered 87 to 92% of the measurements. It fails below 0 °C, where it predicts about 520 MPa too low.
 
 ### Universal ML potentials
 
@@ -22,9 +22,9 @@ CHGNet, MACE and SevenNet get the lattice parameters of the nine elements within
 
 ### Alloy design
 
-I ran a multi-objective search (NSGA-II) for strong, light alloys. On its own it picks Zr-W alloys, which would likely form Laves phases, so I added a phase rule learned from the element pairs that appear in reported single-phase alloys. With the rule, the search finds Ti-Zr-Hf-V-Mo alloys.
+I ran a multi-objective search (NSGA-II) for strong, light alloys. On its own it picks Zr-W alloys, which would likely form Laves phases, so I added a phase rule learned from the element pairs that appear in reported single-phase alloys. With the rule, the search finds Ti-Zr-V-Mo alloys with Hf, Nb or Ta.
 
-One of them is Ti22.6Zr22.4Hf13.1V21.3Mo20.6. The model predicts 0.79 GPa at 1000 °C (90% interval 0.67 to 1.42 GPa) and its density is 7.77 g/cm³. Even the low end of its interval matches the specific strength of the two strongest alloys measured at 1000 °C, HfMoNbTaZr and HfMoTaTiZr, and it is 24 to 29% lighter than them. Ti-Zr-V alloys lose most of their strength between 600 and 1000 °C, though (NbTiVZr goes from 834 to 58 MPa), so I want to see this alloy tested before I trust the number.
+The one I would test first is Ti27.0Zr27.0Hf11.6V17.8Mo16.6. The model predicts 0.72 GPa at 1000 °C (90% interval 0.42 to 1.21 GPa) and its density is 7.43 g/cm³. Per unit of density, that prediction is higher than the strongest alloys measured at 1000 °C, HfMoNbTaZr and HfMoTaTiZr, but the low end of the interval is not. The search also finds stronger candidates, but they sit at the edge of what the data supports. Ti-Zr-V alloys lose most of their strength between 600 and 1000 °C, though (NbTiVZr goes from 834 to 58 MPa), so I want to see this alloy tested before I trust the number.
 
 ## Running it
 
@@ -33,11 +33,15 @@ The strength models and the design search need one Python environment (pymatgen,
 ```bash
 python scripts/build_rhea_dataset.py              # measured strengths -> data/processed/rhea_strength.csv
 python scripts/strength_models.py                 # theory, ML and hybrid models -> results/strength_models.csv
+python scripts/robustness_checks.py               # repeated folds, Ti-Zr-V holdout
+python scripts/bootstrap_comparison.py            # uncertainty of the model ranking
 python scripts/mlip_elements.py chgnet mace sevennet    # potentials on the nine elements
 python scripts/mlip_alloys.py mace                # potentials on 15 alloy supercells
 python scripts/mlip_strength_inputs.py            # potential inputs fed into the theory
 python scripts/phase_domain.py                    # element-pair phase rule
 python scripts/design_nsga2.py                    # design search -> results/design_pareto.csv
+python scripts/design_nsga2.py --constraints phase         # without the high-temperature limit
+python scripts/design_nsga2.py --constraints composition   # without the phase rule either
 python scripts/make_figures.py                    # figures from the result files
 python scripts/export_web_model.py                # copies the hybrid model into the web app
 python -m pytest tests                            # library tests

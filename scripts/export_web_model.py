@@ -17,6 +17,7 @@ import shutil
 import sys
 
 import joblib
+import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -35,11 +36,13 @@ def main():
     bundle = {"res": m.res, "q_lo": m.q_lo, "q_hi": m.q_hi, "qhat": m.qhat, "scaler": m.scaler,
               "Z": m.Z, "Z_hot": m.Z_hot, "doa_threshold": m.doa_threshold, "pair_caps": caps,
               "ys_max_hot_MPa": float(d.YS_MPa[d.T_C >= 900].max()), "elements": sm.ELEMENTS}
+    scores = pd.read_csv(os.path.join(ROOT, "results", "strength_models.csv"))
+    r2 = scores[scores.model == "hybrid"].set_index("split").R2
     meta = {"n_alloys": int(d.key.nunique()), "n_measurements": int(len(d)),
             "conformal_margin_MPa": round(m.qhat, 1), "doa_threshold": round(m.doa_threshold, 2),
             "ys_max_hot_MPa": bundle["ys_max_hot_MPa"],
-            "validation": "grouped-by-alloy CV R2 0.666, by-system 0.638, 2019 holdout 0.649 "
-                          "(results/strength_models.csv)"}
+            "validation": f"grouped-by-alloy CV R2 {r2['grouped']:.3f}, by-system {r2['system']:.3f}, "
+                          f"2019 holdout {r2['future']:.3f} (results/strength_models.csv)"}
     os.makedirs(os.path.join(WEB, "models"), exist_ok=True)
     joblib.dump(bundle, os.path.join(WEB, "models", "refractory_hybrid.joblib"))
     with open(os.path.join(WEB, "models", "refractory_hybrid.json"), "w", encoding="utf-8") as f:

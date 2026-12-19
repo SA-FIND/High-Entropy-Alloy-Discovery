@@ -83,9 +83,9 @@ def fig_residual_T():
     fig, ax = plt.subplots(figsize=(4, 2.8))
     for m in ("physics", "hybrid"):
         q = P[(P.split == "grouped") & (P.model == m)].copy()
-        q["bin"] = pd.cut(q.T_C, [-300, 30, 600, 900, 1200, 1700])
+        q["bin"] = pd.cut(q.T_C, [-300, 0, 30, 600, 900, 1200, 1700])
         g = q.assign(err=q.pred - q.YS_MPa).groupby("bin", observed=True).err
-        x = [b.mid if b.left > -300 else 25 for b in g.mean().index]
+        x = [b.mid if b.left > 0 else (25 if b.left == 0 else -150) for b in g.mean().index]
         ax.errorbar(x, g.mean(), yerr=g.std(), fmt="o-", color=C[m], label=LABEL[m], capsize=2, ms=4)
     ax.axhline(0, color="k", lw=0.6); ax.set_xlabel("Test temperature (°C)"); ax.set_ylabel("Prediction − measured (MPa)")
     ax.legend(frameon=False, fontsize=7)

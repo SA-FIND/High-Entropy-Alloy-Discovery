@@ -25,7 +25,10 @@ model is then extrapolating in strength as well as in composition.
 
 Run (web venv): python scripts/design_nsga2.py
 Writes results/design_pareto.csv
+Options: --constraints phase (no high-temperature domain) or composition (no phase rule
+either) write results/design_pareto_phase_only.csv and results/design_pareto_no_phase.csv.
 """
+import argparse
 import os
 import sys
 import warnings
@@ -136,8 +139,9 @@ class HybridPredictor:
 
 
 class Problem(ElementwiseProblem):
-    def __init__(self, model, caps):
-        super().__init__(n_var=len(EL), n_obj=2, n_ieq_constr=4, xl=0.0, xu=0.35)
+    def __init__(self, model, caps, constraints="full"):
+        self.n_con = {"composition": 2, "phase": 3, "full": 4}[constraints]
+        super().__init__(n_var=len(EL), n_obj=2, n_ieq_constr=self.n_con, xl=0.0, xu=0.35)
         self.m = model
         self.caps = caps
 
@@ -147,17 +151,22 @@ class Problem(ElementwiseProblem):
         _, lcb, _, _ = self.m.predict(f, 1000.0, mag)
         out["F"] = [-(lcb / 1000.0) / density(f), vec(f)]
         out["G"] = [misfit_delta(f) - 0.066, self.m.doa_distance(f, mag) - self.m.doa_threshold,
-                    violation(f, self.caps), self.m.doa_distance(f, mag, hot=True) - self.m.doa_threshold]
+                    violation(f, self.caps), self.m.doa_distance(f, mag, hot=True) - self.m.doa_threshold][:self.n_con]
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--constraints", choices=["full", "phase", "composition"], default="full")
+    constraints = ap.parse_args().constraints
+    out_name = {"full": "design_pareto.csv", "phase": "design_pareto_phase_only.csv",
+                "composition": "design_pareto_no_phase.csv"}[constraints]
     d, X = sm.load()
     model = HybridPredictor(d, X)
     caps = pair_caps(label_alloys(os.path.join("data", "external", "mpea", "MPEA_dataset.csv")))
     ys_max_hot = float(d.YS_MPa[d.T_C >= 900].max())
     print(f"DoA threshold {model.doa_threshold:.2f}; conformal margin {model.qhat:.0f} MPa; "
           f"max measured YS at >= 900 C {ys_max_hot:.0f} MPa", flush=True)
-    res = minimize(Problem(model, caps), NSGA2(pop_size=80, repair=BoundedRepair(), eliminate_duplicates=True),
+    res = minimize(Problem(model, caps, constraints), NSGA2(pop_size=80, repair=BoundedRepair(), eliminate_duplicates=True),
                    ("n_gen", 60), seed=1, verbose=False)
     if res.X is None:
         raise SystemExit("no feasible design found")
@@ -177,7 +186,7 @@ def main():
         rows.append(r)
     P = pd.DataFrame(rows).sort_values("VEC")
     os.makedirs("results", exist_ok=True)
-    P.to_csv(os.path.join("results", "design_pareto.csv"), index=False)
+    P.to_csv(os.path.join("results", out_name), index=False)
     pd.set_option("display.width", 200)
     print(P.to_string(index=False))
 

@@ -11,6 +11,10 @@ outside the physics domain), with a measured yield strength. Adds:
   - physics_domain: single-phase BCC and only the nine elements above
   - holdout: "future" if the alloy's FIRST appearance in the dataset is 2019,
     else "train". Holdout alloys are never used for training or model selection.
+Repeated values are kept once: later papers often quote an earlier result, so rows with the
+same alloy, temperature, strength, test type and phase label count as one measurement even
+when their sources differ. Temperatures of 15-30 C are treated as room temperature here.
+The earliest source is kept.
 
 Run:  python scripts/build_rhea_dataset.py
 Writes data/processed/rhea_strength.csv
@@ -51,8 +55,13 @@ def main():
                             "Processing method": "processing", "FORMULA": "formula"})
     cols = ["key", "formula", "n_elements"] + PHYS + EXTRA + ["T_C", "YS_MPa", "test", "microstructure",
             "processing", "single_phase_bcc", "physics_domain", "year", "holdout", "doi"]
-    out = out[cols].drop_duplicates(subset=["key", "T_C", "YS_MPa", "test", "doi"])
-    out = out[out["T_C"].notna()].sort_values(["key", "T_C"]).reset_index(drop=True)
+    out = out[cols][out["T_C"].notna()]
+    out = out.assign(T_round=out["T_C"].mask(out["T_C"].between(15, 30), 25.0))
+    out = out.sort_values(["key", "T_round", "year"], kind="stable")  # earliest source first
+    repeated = out.duplicated(subset=["key", "T_round", "YS_MPa", "test", "single_phase_bcc"])
+    print(f"repeated rows removed: {int(repeated.sum())} "
+          f"({int((repeated & out['physics_domain']).sum())} in the physics domain)")
+    out = out[~repeated].drop(columns="T_round").sort_values(["key", "T_C"], kind="stable").reset_index(drop=True)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     out.to_csv(OUT, index=False)
 

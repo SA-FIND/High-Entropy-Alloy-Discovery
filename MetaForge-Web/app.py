@@ -228,7 +228,7 @@ def predict():
             strength = rt / 1000.0
             density = refractory_hybrid.density(comp_dict)
             strength_source = ("Hybrid model: Maresca-Curtin edge-dislocation theory plus a correction "
-                               "trained on 277 measured yield strengths of 72 BCC alloys")
+                               "trained on 240 measured yield strengths of 72 BCC alloys")
             notes = refractory_hybrid.warnings(comp_dict, features)
             if ht > refractory_hybrid.ys_max_hot_MPa:
                 notes.append(f"The 1000 °C value is above the strongest alloy ever measured at 900 °C or above "
