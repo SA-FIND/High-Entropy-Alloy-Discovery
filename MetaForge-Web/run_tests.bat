@@ -1,11 +1,12 @@
 @echo off
-echo Running MetaForge-Web tests...
+rem Use the project's own environment if there is one, otherwise whatever Python is on the PATH.
+set "PY=python"
+if exist "%USERPROFILE%\venvs\metaforge-web\Scripts\python.exe" set "PY=%USERPROFILE%\venvs\metaforge-web\Scripts\python.exe"
+if exist "%~dp0..\.venv\Scripts\python.exe" set "PY=%~dp0..\.venv\Scripts\python.exe"
 cd /d "%~dp0"
-if exist "..\.venv\Scripts\pytest.exe" (
-    ..\.venv\Scripts\pytest.exe tests/
-) else if exist "..\pymatgenenv\Scripts\pytest.exe" (
-    ..\pymatgenenv\Scripts\pytest.exe tests/
-) else (
-    pytest tests/
-)
+echo Web app tests
+"%PY%" -m pytest tests
+cd ..
+echo Library tests
+"%PY%" -m pytest tests
 pause

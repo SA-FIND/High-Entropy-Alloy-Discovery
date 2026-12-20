@@ -10,11 +10,15 @@ The manuscript and the research proposal for the next phase are not public yet. 
 
 ## Results
 
-The data is 240 measured yield strengths of 72 single-phase BCC alloys from the open MPEA dataset, tested between −269 and 1600 °C. Later papers often repeat an earlier result, so I count each repeated value once.
+The data is 239 measured yield strengths of 72 single-phase BCC alloys from the open MPEA dataset, tested between −269 and 1600 °C. Later papers often repeat an earlier result, so I count each repeated value once.
 
 ### Strength model
 
-Maresca and Curtin's edge-dislocation theory has no fitted parameters. On the training alloys it explains 37% of the variance, and only 10% on the alloys first reported in 2019. I trained a gradient-boosting model on the theory's errors and added the two together. The combined model gets R² = 0.66 on alloys it has not seen, 0.60 on alloy systems it has not seen and 0.67 on the 2019 alloys. It also came first in all 20 cross-validations with other random folds. Its 90% conformal intervals covered 87 to 92% of the measurements. It fails below 0 °C, where it predicts about 520 MPa too low.
+Maresca and Curtin's edge-dislocation theory has no fitted parameters. On the training alloys it explains 37% of the variance, and only 10% on the alloys first reported in 2019. I trained a gradient-boosting model on the theory's errors and added the two together. The combined model gets R² = 0.70 on alloys it has not seen, 0.59 on alloy systems it has not seen and 0.67 on the 2019 alloys. It also came first in all 20 cross-validations with other random folds. Its 90% conformal intervals covered 85 to 90% of the measurements. The intervals are wide, 900 to 980 MPa on average.
+
+With so few alloys the scores move a little when anything small changes. Over the repeated cross-validations the combined model's R² ranged from 0.57 to 0.71.
+
+The model fails below 0 °C, where it predicts about 480 MPa too low. All 15 of those tests are on one alloy from one paper, so when that alloy is left out the model has no cold data to learn from. A prediction below zero is reported as zero.
 
 ### Universal ML potentials
 
@@ -22,13 +26,18 @@ CHGNet, MACE and SevenNet get the lattice parameters of the nine elements within
 
 ### Alloy design
 
-I ran a multi-objective search (NSGA-II) for strong, light alloys. On its own it picks Zr-W alloys, which would likely form Laves phases, so I added a phase rule learned from the element pairs that appear in reported single-phase alloys. With the rule, the search finds Ti-Zr-V-Mo alloys with Hf, Nb or Ta.
+I ran a multi-objective search (NSGA-II) for strong, light alloys. On its own it picks Zr-W alloys, which would likely form Laves phases, so I added a phase rule learned from the element pairs that appear in reported single-phase alloys. With the rule, the strong alloys it finds are all Ti-Zr-V-Mo alloys, most of them with Hf. One short search gives a different list each time, so the script merges eight long ones from different random starts.
 
-The one I would test first is Ti27.0Zr27.0Hf11.6V17.8Mo16.6. The model predicts 0.72 GPa at 1000 °C (90% interval 0.42 to 1.21 GPa) and its density is 7.43 g/cm³. Per unit of density, that prediction is higher than the strongest alloys measured at 1000 °C, HfMoNbTaZr and HfMoTaTiZr, but the low end of the interval is not. The search also finds stronger candidates, but they sit at the edge of what the data supports. Ti-Zr-V alloys lose most of their strength between 600 and 1000 °C, though (NbTiVZr goes from 834 to 58 MPa), so I want to see this alloy tested before I trust the number.
+The one I would test first is Ti25Zr25Hf14V20Mo16. Of the candidates between the known ductile and brittle alloys, it is the one closest to an alloy that has been tested hot, rounded to whole percentages. The model predicts 755 MPa at 1000 °C (90% interval 456 to 1232 MPa) and its density is 7.64 g/cm³. Per unit of density, that prediction is higher than the strongest alloys measured at 1000 °C, HfMoNbTaZr and HfMoTaTiZr, but the low end of the interval is not. The search also finds stronger candidates, but most of them are predicted to beat every alloy in the data tested at 900 °C or above, and I don't trust the model that far. Ti-Zr-V alloys lose most of their strength between 600 and 1000 °C, though (NbTiVZr goes from 834 to 58 MPa), so I want to see this alloy tested before I trust the number.
 
 ## Running it
 
 The strength models and the design search need one Python environment (pymatgen, matminer, scikit-learn, pymoo). The ML potentials have heavier dependencies, so I run those in a second environment with CHGNet, MACE and SevenNet. Each script says which one it needs.
+
+```bash
+python -m pip install -r requirements.txt              # main environment
+python -m pip install -r requirements-potentials.txt   # second environment, only for the potentials
+```
 
 ```bash
 python scripts/build_rhea_dataset.py              # measured strengths -> data/processed/rhea_strength.csv
@@ -42,8 +51,10 @@ python scripts/phase_domain.py                    # element-pair phase rule
 python scripts/design_nsga2.py                    # design search -> results/design_pareto.csv
 python scripts/design_nsga2.py --constraints phase         # without the high-temperature limit
 python scripts/design_nsga2.py --constraints composition   # without the phase rule either
+python scripts/design_search_check.py             # does the search give the same answer from other random starts?
 python scripts/make_figures.py                    # figures from the result files
 python scripts/export_web_model.py                # copies the hybrid model into the web app
+python scripts/independent_check.py               # recomputes the main numbers with separate code
 python -m pytest tests                            # library tests
 ```
 
@@ -53,6 +64,8 @@ To run the web app on your own machine:
 cd MetaForge-Web
 python app.py        # then open http://127.0.0.1:5000
 ```
+
+On Windows you can also double-click `run.bat` in that folder, or `run_tests.bat` to run all the tests.
 
 ## Repo layout
 

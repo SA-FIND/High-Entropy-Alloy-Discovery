@@ -29,14 +29,17 @@ class RefractoryHybrid:
         return float(np.sqrt(((Z - z) ** 2).sum(1)).min())
 
     def predict(self, fractions, mag, T_C):
-        """(point, lower, upper) yield strength in MPa for compression at T_C (deg C)."""
+        """(point, lower, upper) yield strength in MPa for compression at T_C (deg C).
+
+        A strength cannot be negative, so nothing goes below zero. The point and the bounds come from
+        separately trained models, so the range is widened to include the point when they disagree."""
         f = {el: c for el, c in fractions.items() if c > 0}
         x = np.concatenate([mag, [T_C, 0.0]])[None, :]
         phys = 1000.0 * float(predict_rom(f, T_C + 273.15))
-        point = phys + float(self.res.predict(x)[0])
+        point = max(phys + float(self.res.predict(x)[0]), 0.0)
         lo = phys + float(self.q_lo.predict(x)[0]) - self.qhat
         hi = phys + float(self.q_hi.predict(x)[0]) + self.qhat
-        return point, max(lo, 0.0), hi
+        return point, min(max(lo, 0.0), point), max(hi, point)
 
     def density(self, fractions):
         """Rule-of-mixtures density in g/cm3, the same calculation as scripts/design_nsga2.py."""

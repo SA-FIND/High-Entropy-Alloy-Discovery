@@ -339,7 +339,7 @@
 
         <section class="card info animate-in animate-in-delay-4">
             <h2 class="card__title">How it works</h2>
-            <p>The prediction starts from Maresca and Curtin's edge-dislocation theory, which has no fitted parameters. I added a correction trained on 240 measured yield strengths of 72 single-phase BCC alloys, tested from &minus;269 to 1600 &deg;C (open MPEA dataset, Borg et al. 2020). On alloys first reported after the training data, the model gets R&sup2; = 0.67. The theory alone gets 0.10. The ranges under each number are 90% conformal intervals; on alloys the model had not seen, they held 87 to 92% of the measurements.</p>
+            <p>The prediction starts from Maresca and Curtin's edge-dislocation theory, which has no fitted parameters. I added a correction trained on 239 measured yield strengths of 72 single-phase BCC alloys, tested from &minus;269 to 1600 &deg;C (open MPEA dataset, Borg et al. 2020). On alloys first reported after the training data, the model gets R&sup2; = 0.67. The theory alone gets 0.10. The ranges under each number are 90% conformal intervals; on alloys the model had not seen, they held 85 to 90% of the measurements.</p>
             <p>It only knows Ti, Zr, Hf, V, Nb, Ta, Cr, Mo and W, and it assumes the alloy stays single-phase BCC. A warning appears when your composition is far from what has been measured. Ti-Zr-V alloys lose most of their strength between 600 and 1000 &deg;C (NbTiVZr drops from 834 to 58 MPa), and the model can miss that, so read the 1000 &deg;C number for those alloys with care.</p>
             <h2 class="card__title">What comes next</h2>
             <p>Next, I want to make one of the Ti-Zr-Hf-V-Mo candidates and test it in compression between 600 and 1000 &deg;C. After that, I want to extend the model to corrosion-resistant and lightweight high-entropy alloys.</p>
@@ -511,12 +511,13 @@
             { sym: 'Mo', name: 'Molybdenum', color: '#6366f1' },
             { sym: 'W', name: 'Tungsten', color: '#3b82f6' }
         ];
-        // Well-known measured alloys, plus one of my design candidates (results/design_pareto.csv)
+        // Well-known measured alloys, plus the design candidate I would test first: the pick printed by
+        // scripts/design_nsga2.py, rounded to whole percentages
         const PRESETS = [
             { label: 'MoNbTaW', comp: { Mo: 25, Nb: 25, Ta: 25, W: 25 } },
             { label: 'HfNbTaTiZr', comp: { Hf: 20, Nb: 20, Ta: 20, Ti: 20, Zr: 20 } },
             { label: 'NbTiVZr', comp: { Nb: 25, Ti: 25, V: 25, Zr: 25 } },
-            { label: 'Ti-Zr-Hf-V-Mo (my design candidate)', comp: { Ti: 22.6, Zr: 22.4, Hf: 13.1, V: 21.3, Mo: 20.6 } }
+            { label: 'Ti-Zr-Hf-V-Mo (my design candidate)', comp: { Ti: 25, Zr: 25, Hf: 14, V: 20, Mo: 16 } }
         ];
 
         let state = {};

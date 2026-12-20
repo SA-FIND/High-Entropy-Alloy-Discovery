@@ -1,0 +1,10 @@
+# Second environment (Python 3.12): the scripts that say "mlip venv" (CHGNet, MACE, SevenNet).
+ase==3.29.0
+chgnet==0.4.2
+mace-torch==0.3.16
+numpy==2.5.4
+pandas==3.0.6
+pymatgen==2026.9.24
+scipy==1.18.1
+sevenn==0.10.4
+torch==2.14.1

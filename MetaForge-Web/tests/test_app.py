@@ -74,10 +74,11 @@ def test_refractory_uses_hybrid_model_with_intervals(client):
 
 
 def test_refractory_page_payload_uses_rule_of_mixtures_density(client):
-    """The page sends all nine elements; the design candidate's density must match design_pareto.csv (7.77)."""
-    comp = {'Ti': 22.6, 'Zr': 22.4, 'Hf': 13.1, 'V': 21.3, 'Nb': 0, 'Ta': 0, 'Cr': 0, 'Mo': 20.6, 'W': 0}
+    """The page sends all nine elements. The design candidate must give the density and strength the README quotes."""
+    comp = {'Ti': 25, 'Zr': 25, 'Hf': 14, 'V': 20, 'Nb': 0, 'Ta': 0, 'Cr': 0, 'Mo': 16, 'W': 0}
     data = json.loads(client.post('/predict', json={"category": "Refractory Alloy", "elements": comp}).data)
-    assert abs(data['density'] - 7.77) < 0.02
+    assert abs(data['density'] - 7.64) < 0.02
+    assert abs(data['strength_1000C'] - 0.755) < 0.002
     assert 'energy' not in data
     lo, hi = data['score_1000C_interval']
     assert lo <= data['score_1000C'] <= hi
@@ -158,6 +159,42 @@ def test_predict_endpoint_invalid_payload_type(client):
     data = json.loads(response.data)
     assert 'error' in data
     assert 'Invalid type' in data['error']
+
+@pytest.mark.parametrize("amount", [-5, "nan", "inf"])
+def test_predict_endpoint_rejects_impossible_amounts(client, amount):
+    """A negative or non-finite amount is the sender's mistake, so it returns 400 and not 500."""
+    payload = {"category": "Refractory Alloy", "elements": {'Mo': amount, 'Nb': 25, 'Ta': 25, 'W': 25}}
+    response = client.post('/predict', json=payload)
+    assert response.status_code == 400
+    assert 'Mo' in json.loads(response.data)['error']
+
+
+def test_refractory_range_contains_the_prediction(client):
+    """For CrHfTaVW at 1000 C the bounds' models sit above the point's model; the range must still include it."""
+    payload = {"category": "Refractory Alloy", "elements": {'Cr': 20, 'Hf': 20, 'Ta': 20, 'V': 20, 'W': 20}}
+    data = json.loads(client.post('/predict', json=payload).data)
+    lo, hi = data['strength_1000C_interval']
+    assert lo <= data['strength_1000C'] <= hi
+
+
+def test_refractory_prediction_is_never_negative():
+    from app import refractory_hybrid as model
+    import numpy as np
+
+    class Constant:
+        def __init__(self, value):
+            self.value = value
+
+        def predict(self, x):
+            return np.array([self.value])
+
+    real = model.res, model.q_lo, model.q_hi
+    try:
+        model.res, model.q_lo, model.q_hi = Constant(-5000.0), Constant(-6000.0), Constant(-5500.0)
+        assert model.predict({'Nb': 0.5, 'Ti': 0.5}, np.zeros(132), 1200.0) == (0.0, 0.0, 0.0)
+    finally:
+        model.res, model.q_lo, model.q_hi = real
+
 
 def test_predict_endpoint_none_payload(client):
     """Test the /predict API with no payload (should return 400)."""
