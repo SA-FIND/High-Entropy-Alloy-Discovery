@@ -70,7 +70,7 @@ def fit_predict(name, Xtr, ytr, ptr, Xte, pte):
     if name == "ml":
         return gbm().fit(Xtr, ytr).predict(Xte)
     if name == "hybrid":
-        return pte + gbm().fit(Xtr, ytr - ptr).predict(Xte)
+        return np.maximum(pte + gbm().fit(Xtr, ytr - ptr).predict(Xte), 0.0)  # a strength cannot be negative
     raise ValueError(name)
 
 

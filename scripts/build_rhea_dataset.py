@@ -13,7 +13,8 @@ outside the physics domain), with a measured yield strength. Adds:
     else "train". Holdout alloys are never used for training or model selection.
 Repeated values are kept once: later papers often quote an earlier result, so rows with the
 same alloy, temperature, strength, test type and phase label count as one measurement even
-when their sources differ. Temperatures of 15-30 C are treated as room temperature here.
+when their sources differ. Temperatures of 15-30 C are treated as room temperature here, and
+strengths are compared to the nearest MPa, because a later paper may quote 752.8 as 753.
 The earliest source is kept.
 
 Run:  python scripts/build_rhea_dataset.py
@@ -56,12 +57,12 @@ def main():
     cols = ["key", "formula", "n_elements"] + PHYS + EXTRA + ["T_C", "YS_MPa", "test", "microstructure",
             "processing", "single_phase_bcc", "physics_domain", "year", "holdout", "doi"]
     out = out[cols][out["T_C"].notna()]
-    out = out.assign(T_round=out["T_C"].mask(out["T_C"].between(15, 30), 25.0))
+    out = out.assign(T_round=out["T_C"].mask(out["T_C"].between(15, 30), 25.0), YS_round=out["YS_MPa"].round())
     out = out.sort_values(["key", "T_round", "year"], kind="stable")  # earliest source first
-    repeated = out.duplicated(subset=["key", "T_round", "YS_MPa", "test", "single_phase_bcc"])
+    repeated = out.duplicated(subset=["key", "T_round", "YS_round", "test", "single_phase_bcc"])
     print(f"repeated rows removed: {int(repeated.sum())} "
           f"({int((repeated & out['physics_domain']).sum())} in the physics domain)")
-    out = out[~repeated].drop(columns="T_round").sort_values(["key", "T_C"], kind="stable").reset_index(drop=True)
+    out = out[~repeated].drop(columns=["T_round", "YS_round"]).sort_values(["key", "T_C"], kind="stable").reset_index(drop=True)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     out.to_csv(OUT, index=False)
 

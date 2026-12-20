@@ -53,3 +53,15 @@ def test_regime_switch_is_at_half_tau0():
     tau0, eb = 0.5, 2.0
     s = yield_stress(tau0, eb, np.array([10.0, 3000.0]))
     assert s[0] / 3.067 > 0.5 * tau0 and s[1] / 3.067 < 0.5 * tau0
+
+
+def test_strength_matches_the_printed_formula():
+    # Lee et al. (2021), Eq. 4a, worked out here from the numbers printed in the paper for NbTaTiV
+    # (atomic volumes, mu = 47.8 GPa, nu = 0.365), so a changed 0.040, 3.067 or 1/12 fails.
+    volumes = [17.952, 17.985, 17.387, 14.02]
+    mean = sum(volumes) / 4
+    b = 3 ** 0.5 / 2 * (2 * mean) ** (1 / 3)
+    q = sum((v - mean) ** 2 for v in volumes) / 4 / b ** 6
+    printed = 3.067 * 0.040 * 12 ** (1 / 3) * 47.8 * (1.365 / 0.635) ** (4 / 3) * q ** (2 / 3)
+    code = predict_rom({"Nb": 1, "Ta": 1, "Ti": 1, "V": 1}, 1e-6)  # about 0 K
+    assert abs(code - printed) / printed < 0.01
