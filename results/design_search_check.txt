@@ -1,0 +1,4 @@
+1. Best lower bound of six short searches: 0.099 to 0.121 GPa cm3/g
+2. Best lower bound: 0.1247 in the list, 0.1245 with eight other starts; largest difference at VEC 4.2, 4.3 ... 4.8: 0.0004
+   First alloy to test: Ti24.6Zr24.5Hf14.6V20.2Mo16.1 in the list, Ti25.0Zr25.0Hf14.1V20.4Mo15.5 with the other starts
+3. 52,495 random alloys and 310,491 small steps from the best 1,800: the largest gain over the list is 0.0027 GPa cm3/g

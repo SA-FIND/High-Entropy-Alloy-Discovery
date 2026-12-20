@@ -132,7 +132,7 @@ def fig_pareto():
     ax.axvspan(min(p.VEC.min(), vec.min()) - 0.05, 4.4, color="#2ca02c", alpha=0.08, lw=0)
     ax.set_xlabel("VEC (ductility proxy; ≤ 4.4 ductile, Sheikh 2016)")
     ax.set_ylabel("σy(1000 °C)/ρ (GPa cm³ g⁻¹)\ndesigns: lower 90% bound")
-    ax.legend(frameon=False, fontsize=6.5, loc="upper left")
+    ax.legend(frameon=False, fontsize=6.5, loc="lower left", bbox_to_anchor=(-0.02, 1.0), ncol=2)  # above the axes
     fig.colorbar(sc, label="Density (g cm⁻³)")
     fig.savefig(f"{OUT}/fig7_pareto.png"); plt.close(fig)
 
